@@ -1,0 +1,19 @@
+CECyTO Vial - Correcciones del panel de conductor y administración
+
+Cambios incluidos:
+- Se corrigió la detección del rol administrador para aceptar "Admin" y "Administrador".
+- Se eliminó la consulta a evaluaciones.created_at; el historial usa evaluaciones.fecha.
+- El panel del conductor carga historial, reglas guardadas, checklist y reportes de forma independiente. Un fallo en una tabla ya no deja vacíos todos los módulos.
+- El consejo vial diario se renderiza antes de consultar Supabase.
+- Se mantiene la fotografía opcional en reportes: si no se adjunta archivo, imagen_url se guarda como null.
+- Se agregaron listeners a los filtros de falta y estado de conductores.
+- Se conserva la página reportes.html y el enlace de administración.
+
+IMPORTANTE:
+1. Reemplaza los archivos del proyecto por los de esta versión.
+2. No pegues claves nuevas ni reemplaces la configuración actual de Supabase.
+3. Si todavía no ejecutaste ACTUALIZAR_REPORTES_VIALES.sql, ejecútalo una sola vez en Supabase SQL Editor.
+4. Publica los cambios en GitHub Pages.
+5. Prueba con una cuenta Conductor y otra Administrador.
+
+No se ha cambiado ni eliminado ningún registro de usuario.

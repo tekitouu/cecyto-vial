@@ -7,7 +7,7 @@ let user = null, profile = null, rules = [];
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const page = () => location.pathname.split("/").pop() || "index.html";
-const admin = () => profile?.rol === "Administrador";
+const admin = () => ["administrador","admin"].includes(String(profile?.rol || "").trim().toLowerCase());
 function toast(message) { const el=$("#toast"); if(el){el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),3500);} else alert(message); }
 function initials(name){return String(name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();}
 function showAvatar(el,url,name){if(!el)return;el.innerHTML=url?`<img src="${esc(url)}" alt="Foto de perfil" class="avatar-photo" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:esc(initials(name));}
@@ -53,7 +53,7 @@ async function loadStats(){
 if(!$("#statsDrivers")&&!$("#statDrivers"))return;
 const [{data:profiles,error:profileError},{data:evaluations,error:evalError},{data:drivers,error:driverError}]=await Promise.all([
  db.from("profiles").select("id,nombre,rol,activo").eq("rol","Conductor").eq("activo",true),
- db.from("evaluaciones").select("id,porcentaje,fecha,created_at"),
+ db.from("evaluaciones").select("id,porcentaje,fecha"),
  db.from("conductores").select("falta,fecha,estado")
 ]);
 for(const e of [profileError,evalError,driverError])if(e)throw e;
@@ -141,45 +141,64 @@ target.innerHTML=`<strong>Consejo ${index+1} de ${dailyTips.length}</strong><p>$
 async function loadDriverDashboard(){
 if(!$("#myQuizHistory"))return;
 renderDailyTip();
+
+/* Cada módulo se carga por separado para que un error de una tabla no deje
+   en blanco el checklist, el consejo, los logros y los reportes. */
+const safeQuery=async(label,query)=>{
+  try{
+    const result=await query;
+    if(result.error){console.error(`CECyTO Vial · ${label}:`,result.error);return {data:null,error:result.error};}
+    return result;
+  }catch(error){console.error(`CECyTO Vial · ${label}:`,error);return {data:null,error};}
+};
 const [historyResult,favResult,checkResult,reportResult]=await Promise.all([
-db.from("evaluaciones").select("id,aciertos,total_preguntas,porcentaje,fecha").eq("usuario_id",user.id).order("fecha",{ascending:false}),
-db.from("reglas_guardadas").select("reglamento_id,reglamento(id,titulo,categoria,descripcion)").eq("usuario_id",user.id),
-db.from("checklists_vehiculo").select("items").eq("usuario_id",user.id).maybeSingle(),
-db.from("reportes_riesgo").select("id,tipo,ubicacion,descripcion,imagen_url,created_at").eq("usuario_id",user.id).order("created_at",{ascending:false})
+ safeQuery("historial",db.from("evaluaciones").select("id,aciertos,total_preguntas,porcentaje,fecha").eq("usuario_id",user.id).order("fecha",{ascending:false})),
+ safeQuery("reglas guardadas",db.from("reglas_guardadas").select("reglamento_id,reglamento(id,titulo,categoria,descripcion)").eq("usuario_id",user.id)),
+ safeQuery("checklist",db.from("checklists_vehiculo").select("items").eq("usuario_id",user.id).maybeSingle()),
+ safeQuery("reportes",db.from("reportes_riesgo").select("id,tipo,ubicacion,descripcion,imagen_url,created_at").eq("usuario_id",user.id).order("created_at",{ascending:false}))
 ]);
-for(const r of [historyResult,favResult,checkResult,reportResult])if(r.error)throw r.error;
 const history=historyResult.data||[];
+const favorites=favResult.data||[];
+const checked=checkResult.data?.items||[];
+const reports=reportResult.data||[];
 const bestScore=history.length?Math.max(...history.map(x=>Number(x.porcentaje)||0)):null;
 const approvedCount=history.filter(x=>Number(x.porcentaje)>=80).length;
 const perfectCount=history.filter(x=>Number(x.porcentaje)===100).length;
+
 if($("#myQuizCount"))$("#myQuizCount").textContent=history.length;
 if($("#myBestScore"))$("#myBestScore").textContent=bestScore===null?"—":`${bestScore}%`;
-$("#myQuizHistory").innerHTML=history.length?history.map(x=>`<tr><td>${new Date(x.fecha).toLocaleString("es-MX")}</td><td>${x.aciertos}/${x.total_preguntas}</td><td>${Number(x.porcentaje)}%</td><td><span class="badge ${Number(x.porcentaje)>=80?"good":"warn"}">${Number(x.porcentaje)>=80?"Aprobado":"No aprobado"}</span> <button class="secondary small" type="button" data-quiz-review="${x.id}">Ver checklist</button></td></tr>`).join(""):'<tr><td colspan="4">Todavía no has completado un cuestionario.</td></tr>';
-$("#myQuizHistory").querySelectorAll("[data-quiz-review]").forEach(b=>b.onclick=async()=>{const {data,error}=await db.from("respuestas_evaluacion").select("*").eq("evaluacion_id",b.dataset.quizReview).order("id");if(error)return toast(error.message);const lines=(data||[]).map((a,i)=>`${i+1}. ${a.pregunta}\nTu respuesta: ${a.respuesta}\nRespuesta correcta: ${a.respuesta_correcta}\n${a.es_correcta?"Correcta":"Incorrecta"}`).join("\n\n");alert(lines||"No hay respuestas guardadas para este intento.");});
-const favorites=favResult.data||[];
+$("#myQuizHistory").innerHTML=history.length?history.map(x=>`<tr><td>${x.fecha?new Date(x.fecha).toLocaleString("es-MX"):"—"}</td><td>${x.aciertos}/${x.total_preguntas}</td><td>${Number(x.porcentaje)}%</td><td><span class="badge ${Number(x.porcentaje)>=80?"good":"warn"}">${Number(x.porcentaje)>=80?"Aprobado":"No aprobado"}</span> <button class="secondary small" type="button" data-quiz-review="${x.id}">Ver respuestas</button></td></tr>`).join(""):'<tr><td colspan="4">Todavía no has completado un cuestionario.</td></tr>';
+$("#myQuizHistory").querySelectorAll("[data-quiz-review]").forEach(b=>b.onclick=async()=>{const {data,error}=await db.from("respuestas_evaluacion").select("*").eq("evaluacion_id",b.dataset.quizReview).order("id");if(error)return toast(error.message);const lines=(data||[]).map((a,i)=>`${i+1}. ${a.pregunta}\nTu respuesta: ${a.respuesta}\nRespuesta correcta: ${a.respuesta_correcta||"No disponible"}\n${a.es_correcta?"Correcta":"Incorrecta"}`).join("\n\n");alert(lines||"No hay respuestas guardadas para este intento.");});
+
 if($("#myFavoriteCount"))$("#myFavoriteCount").textContent=favorites.length;
 if($("#mySavedRules"))$("#mySavedRules").innerHTML=favorites.length?favorites.map(f=>`<div class="saved-rule-item"><strong>${esc(f.reglamento?.titulo||"Regla")}</strong><span>${esc(f.reglamento?.categoria||"")}</span><button class="secondary small" data-unsave-rule="${f.reglamento_id}">Quitar</button></div>`).join(""):'<p class="muted">Todavía no has guardado reglas. Entra al catálogo y pulsa “Guardar regla”.</p>';
 $("#mySavedRules")?.querySelectorAll("[data-unsave-rule]").forEach(b=>b.onclick=async()=>{const {error}=await db.from("reglas_guardadas").delete().eq("usuario_id",user.id).eq("reglamento_id",b.dataset.unsaveRule);if(error)return toast(error.message);await loadDriverDashboard();});
-const checked=checkResult.data?.items||[];
+
 if($("#vehicleChecklist"))$("#vehicleChecklist").innerHTML=checklistItems.map((label,i)=>`<label class="checklist-item"><input type="checkbox" data-check-item="${i}" ${checked.includes(i)?"checked":""}><span>${esc(label)}</span></label>`).join("");
 const updateProgress=()=>{const count=$("#vehicleChecklist")?.querySelectorAll("input:checked").length||0;if($("#checklistProgress"))$("#checklistProgress").textContent=`${count} de ${checklistItems.length} revisados`;return count;};
 const renderAchievements=()=>{
-const checklistCount=updateProgress();
-const achievementItems=[
-{icon:"★",title:"Primer intento",detail:"Completaste tu primer cuestionario",unlocked:history.length>=1},
-{icon:"✓",title:"Conocimiento vial",detail:"Aprobaste un cuestionario con 80% o más",unlocked:approvedCount>=1},
-{icon:"3",title:"Constancia",detail:"Completaste tres cuestionarios",unlocked:history.length>=3},
-{icon:"100",title:"Puntuación perfecta",detail:"Obtuviste 100% en un cuestionario",unlocked:perfectCount>=1},
-{icon:"✓",title:"Vehículo revisado",detail:"Completaste los siete puntos del checklist",unlocked:checklistCount===checklistItems.length},
-{icon:"★",title:"Conductor prevenido",detail:"Guardaste tres reglas para repasarlas",unlocked:favorites.length>=3}
-];
-if($("#myAchievements"))$("#myAchievements").innerHTML=achievementItems.map(a=>`<div class="achievement-badge ${a.unlocked?"unlocked":"locked"}" title="${esc(a.detail)}"><span class="achievement-icon">${a.unlocked?a.icon:"🔒"}</span><span><strong>${esc(a.title)}</strong><small>${esc(a.unlocked?a.detail:"Aún no desbloqueado · "+a.detail)}</small></span></div>`).join("");
+ const checklistCount=updateProgress();
+ const achievementItems=[
+  {icon:"★",title:"Primer intento",detail:"Completaste tu primer cuestionario",unlocked:history.length>=1},
+  {icon:"✓",title:"Conocimiento vial",detail:"Aprobaste un cuestionario con 80% o más",unlocked:approvedCount>=1},
+  {icon:"3",title:"Constancia",detail:"Completaste tres cuestionarios",unlocked:history.length>=3},
+  {icon:"100",title:"Puntuación perfecta",detail:"Obtuviste 100% en un cuestionario",unlocked:perfectCount>=1},
+  {icon:"✓",title:"Vehículo revisado",detail:"Completaste los siete puntos del checklist",unlocked:checklistCount===checklistItems.length},
+  {icon:"★",title:"Conductor prevenido",detail:"Guardaste tres reglas para repasarlas",unlocked:favorites.length>=3}
+ ];
+ if($("#myAchievements"))$("#myAchievements").innerHTML=achievementItems.map(a=>`<div class="achievement-badge ${a.unlocked?"unlocked":"locked"}" title="${esc(a.detail)}"><span class="achievement-icon">${a.unlocked?a.icon:"🔒"}</span><span><strong>${esc(a.title)}</strong><small>${esc(a.unlocked?a.detail:"Aún no desbloqueado · "+a.detail)}</small></span></div>`).join("");
 };
 renderAchievements();
-$("#vehicleChecklist")?.querySelectorAll("input").forEach(input=>input.onchange=async()=>{const items=[...$("#vehicleChecklist").querySelectorAll("input:checked")].map(x=>Number(x.dataset.checkItem));const {error}=await db.from("checklists_vehiculo").upsert({usuario_id:user.id,items,updated_at:new Date().toISOString()},{onConflict:"usuario_id"});if(error){toast(error.message);return;}renderAchievements();});
+$("#vehicleChecklist")?.querySelectorAll("input").forEach(input=>input.onchange=async()=>{const items=[...$("#vehicleChecklist").querySelectorAll("input:checked")].map(x=>Number(x.dataset.checkItem));const {error}=await db.from("checklists_vehiculo").upsert({usuario_id:user.id,items,updated_at:new Date().toISOString()},{onConflict:"usuario_id"});if(error){toast("No se pudo guardar el checklist: "+error.message);return;}renderAchievements();});
 $("#resetChecklist")?.addEventListener("click",async()=>{const {error}=await db.from("checklists_vehiculo").upsert({usuario_id:user.id,items:[],updated_at:new Date().toISOString()},{onConflict:"usuario_id"});if(error)return toast(error.message);$("#vehicleChecklist").querySelectorAll("input").forEach(x=>x.checked=false);renderAchievements();});
-if($("#myRiskReports"))$("#myRiskReports").innerHTML=(reportResult.data||[]).length?reportResult.data.map(r=>`<article class="risk-report-item"><strong>${esc(r.tipo)}</strong><p>${esc(r.ubicacion)} · ${new Date(r.created_at).toLocaleString("es-MX")}</p><p>${esc(r.descripcion)}</p>${r.imagen_url?`<img src="${esc(r.imagen_url)}" alt="Fotografía del riesgo" style="max-width:100%;max-height:180px;border-radius:10px">`:""}</article>`).join(""):'<p class="muted">Todavía no has enviado reportes.</p>';
+if($("#myRiskReports"))$("#myRiskReports").innerHTML=reports.length?reports.map(r=>`<article class="risk-report-item"><strong>${esc(r.tipo)}</strong><p>${esc(r.ubicacion)} · ${r.created_at?new Date(r.created_at).toLocaleString("es-MX"):"Fecha no disponible"}</p><p>${esc(r.descripcion)}</p>${r.imagen_url?`<img src="${esc(r.imagen_url)}" alt="Fotografía del riesgo" style="max-width:100%;max-height:180px;border-radius:10px">`:"<p class='muted'>Sin fotografía adjunta.</p>"}</article>`).join(""):'<p class="muted">Todavía no has enviado reportes.</p>';
+
+if(historyResult.error||favResult.error||checkResult.error||reportResult.error){
+ const failed=[["historial",historyResult],["reglas guardadas",favResult],["checklist",checkResult],["reportes",reportResult]].filter(([,r])=>r.error).map(([n])=>n);
+ toast("Algunos módulos no pudieron cargar: "+failed.join(", ")+". Revisa permisos y tablas en Supabase.");
 }
+}
+
 async function loadAdminReports(){
 const body=$("#adminReportRows");if(!body||!admin())return;
 const [{data:reports,error},{data:profiles, error:profileError}]=await Promise.all([
@@ -220,7 +239,7 @@ $("#profilePhotoInput")?.addEventListener("change",ev=>uploadAvatar(ev.target.fi
 document.addEventListener("click",async ev=>{const logout=ev.target.closest("[data-logout]");if(logout){ev.preventDefault();await db.auth.signOut();location.href="index.html";return;}const del=ev.target.closest("[data-delete]");if(del&&admin())return;const edit=ev.target.closest("[data-edit]");if(edit&&admin()){const {data,error}=await db.from("conductores").select("*").eq("id",edit.dataset.edit).single();if(error)return toast(error.message);sessionStorage.setItem("cecyto_driver_edit_id",data.id);sessionStorage.setItem("cecyto_driver_edit",JSON.stringify(data));location.href="nuevo-conductor.html?editar=1";}});
 }
 async function init(){try{await bindForms();if(page()==="reset-password.html"){const {data}=await db.auth.getSession();if(!data.session&&$("#resetPasswordForm"))$("#resetPasswordForm").hidden=true;await bindForms();return;}const session=await guard();if(!session)return;if($("#driverForm")){if(!admin())return location.replace("dashboard.html");const row=JSON.parse(sessionStorage.getItem("cecyto_driver_edit")||"null");if(row){if($("h1"))$("h1").textContent="Editar todos los datos del conductor";if($("#driverForm button[type=submit]"))$("#driverForm button[type=submit]").textContent="Guardar todos los cambios";$("#driverName").value=row.nombre;$("#driverPhone").value=row.telefono||"";$("#driverAddress").value=row.direccion||"";$("#driverType").value=row.falta;$("#driverDate").value=row.fecha;$("#driverNotes").value=row.observaciones||"";if($("#driverRecordStatus"))$("#driverRecordStatus").value=row.estado||"Seguimiento";}}
-await renderDrivers();await renderRules();await loadStats();initQuiz();if(page()==="dashboard.html"&&!admin())await loadDriverDashboard();if(page()==="reportes.html"&&admin())await loadAdminReports();if(page()==="detalle-reglamento.html"){const id=new URLSearchParams(location.search).get("id");if(id){const {data,error}=await db.from("reglamento").select("*").eq("id",id).single();if(error)throw error;const target=$("#ruleDetail");if(target)target.innerHTML=`${data.image_url?`<img class="topic-photo" style="height:auto;max-height:360px;margin-bottom:20px" src="${esc(data.image_url)}" alt="${esc(data.titulo)}" onerror="this.onerror=null;this.classList.add('image-unavailable');this.alt='No se pudo cargar esta imagen. Revisa que el enlace sea directo.';this.removeAttribute('src')">`:""}<h1>${esc(data.titulo)}</h1><p>${esc(data.categoria)}</p><p>${esc(data.descripcion)}</p><ul>${(data.recomendaciones||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;}}$("#driverFilter")?.addEventListener("click",renderDrivers);$("#driverSearch")?.addEventListener("input",renderDrivers);$("#ruleFilter")?.addEventListener("click",renderRules);$("#ruleSearch")?.addEventListener("input",renderRules);$("#ruleCategory")?.addEventListener("change",renderRules);$("#ruleSort")?.addEventListener("change",renderRules);$("#statsApply")?.addEventListener("click",loadStats);$("#statsPeriod")?.addEventListener("change",loadStats);$("#statsCategory")?.addEventListener("change",loadStats);$("#reportStatusFilter")?.addEventListener("change",loadAdminReports);$("#reportSearch")?.addEventListener("input",loadAdminReports);
+await renderDrivers();await renderRules();await loadStats();initQuiz();if(page()==="dashboard.html"&&!admin())await loadDriverDashboard();if(page()==="reportes.html"&&admin())await loadAdminReports();if(page()==="detalle-reglamento.html"){const id=new URLSearchParams(location.search).get("id");if(id){const {data,error}=await db.from("reglamento").select("*").eq("id",id).single();if(error)throw error;const target=$("#ruleDetail");if(target)target.innerHTML=`${data.image_url?`<img class="topic-photo" style="height:auto;max-height:360px;margin-bottom:20px" src="${esc(data.image_url)}" alt="${esc(data.titulo)}" onerror="this.onerror=null;this.classList.add('image-unavailable');this.alt='No se pudo cargar esta imagen. Revisa que el enlace sea directo.';this.removeAttribute('src')">`:""}<h1>${esc(data.titulo)}</h1><p>${esc(data.categoria)}</p><p>${esc(data.descripcion)}</p><ul>${(data.recomendaciones||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;}}$("#driverFilter")?.addEventListener("click",renderDrivers);$("#driverSearch")?.addEventListener("input",renderDrivers);$("#driverFault")?.addEventListener("change",renderDrivers);$("#driverStatus")?.addEventListener("change",renderDrivers);$("#ruleFilter")?.addEventListener("click",renderRules);$("#ruleSearch")?.addEventListener("input",renderRules);$("#ruleCategory")?.addEventListener("change",renderRules);$("#ruleSort")?.addEventListener("change",renderRules);$("#statsApply")?.addEventListener("click",loadStats);$("#statsPeriod")?.addEventListener("change",loadStats);$("#statsCategory")?.addEventListener("change",loadStats);$("#reportStatusFilter")?.addEventListener("change",loadAdminReports);$("#reportSearch")?.addEventListener("input",loadAdminReports);
 }catch(e){toast("Error de Supabase: "+e.message);}}
 db.auth.onAuthStateChange((_event,session)=>{if(!session&&!publicPage())location.replace("index.html");});init();
 })();
