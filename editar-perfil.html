@@ -18,11 +18,11 @@
     <div class="top-user">
      <div class="user-meta">
       <strong id="headerName">
-       Mariana Torres
+       
       </strong>
       <br/>
       <span class="muted" id="headerRole">
-       Administraci&oacute;n
+       
       </span>
      </div>
      <div class="avatar" id="headerAvatar">
@@ -125,7 +125,7 @@
         <label>
          Correo electr&oacute;nico *
         </label>
-        <input id="editEmail" required="" type="email"/>
+        <input id="editEmail" readonly="" type="email"/>
        </div>
        <div class="field">
         <label>
@@ -169,7 +169,7 @@
         i
        </span>
        <span>
-        Campos obligatorios para guardar los datos de la cuenta.
+        El cambio de contraseña es opcional. Para modificarla, completa los tres campos.
        </span>
       </div>
       <div class="form-actions">
@@ -213,9 +213,10 @@
    </div>
    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js">
    </script>
-   <script src="app.js">
-   </script>
-  </div>
- </body>
+   </div>
+ 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-integration.js"></script>
+</body>
 </html>
 

@@ -18,11 +18,11 @@
     <div class="top-user">
      <div class="user-meta">
       <strong id="headerName">
-       Mariana Torres
+       
       </strong>
       <br/>
       <span class="muted" id="headerRole">
-       Administraci&oacute;n
+       
       </span>
      </div>
      <div class="avatar" id="headerAvatar">
@@ -147,26 +147,26 @@
         128
        </div>
        <div class="foot">
-        Registros guardados en este navegador
+        Registros almacenados en Supabase
        </div>
       </article>
       <article class="card stat" style="--accent:var(--pink)">
        <div class="label">
         Cuestionarios realizados
        </div>
-       <div class="value">
-        240
+       <div class="value" id="statsQuizCount">
+        0
        </div>
        <div class="foot">
-        192 aprobados &middot; 48 no aprobados
+        Resultados guardados en Supabase
        </div>
       </article>
       <article class="card stat" style="--accent:var(--yellow)">
        <div class="label">
         Aprobaci&oacute;n
        </div>
-       <div class="value">
-        80%
+       <div class="value" id="statsApproval">
+        0%
        </div>
        <div class="foot">
         Proporci&oacute;n de cuestionarios aprobados
@@ -174,71 +174,12 @@
       </article>
      </div>
      <div class="two-col">
-      <section class="card">
-       <h2>
-        Faltas frecuentes
-       </h2>
-       <p>
-        Distribuci&oacute;n ilustrativa de faltas
-       </p>
-       <div class="bar-list">
-        <div class="bar-row">
-         <span>
-          Exceso de velocidad
-         </span>
-         <div class="bar-track">
-          <div class="bar-fill" style="width:100%">
-          </div>
-         </div>
-         <b>
-          48
-         </b>
-        </div>
-        <div class="bar-row">
-         <span>
-          Uso del celular
-         </span>
-         <div class="bar-track">
-          <div class="bar-fill" style="width:75%">
-          </div>
-         </div>
-         <b>
-          36
-         </b>
-        </div>
-        <div class="bar-row">
-         <span>
-          Falta de cintur&oacute;n
-         </span>
-         <div class="bar-track">
-          <div class="bar-fill" style="width:58%">
-          </div>
-         </div>
-         <b>
-          28
-         </b>
-        </div>
-        <div class="bar-row">
-         <span>
-          Estacionamiento
-         </span>
-         <div class="bar-track">
-          <div class="bar-fill" style="width:33%">
-          </div>
-         </div>
-         <b>
-          16
-         </b>
-        </div>
-       </div>
-      </section>
+      <section class="card"><h2>Faltas frecuentes</h2><div id="frequentFaults" class="muted">Los registros aparecerán aquí cuando existan datos.</div></section>
       <section class="card">
        <h2>
         Resultados de cuestionarios
        </h2>
-       <div class="value" style="font-size:36px;margin-top:16px">
-        240
-       </div>
+       <div class="value" id="statsQuizCountSecondary" style="font-size:36px;margin-top:16px">0</div>
        <p>
         Cuestionarios realizados
        </p>
@@ -247,25 +188,14 @@
         </div>
        </div>
        <p>
-        <span class="badge good">
-         192 aprobados &middot; 80%
-        </span>
+        <span class="badge good"><span id="statsPassCount">0</span> aprobados · <span id="statsApprovalSecondary">0%</span></span>
        </p>
        <p>
-        <span class="badge warn">
-         48 no aprobados &middot; 20%
-        </span>
+        <span class="badge warn"><span id="statsFailCount">0</span> no aprobados</span>
        </p>
       </section>
      </div>
-     <div class="notice">
-      <span class="notice-icon">
-       i
-      </span>
-      <span>
-       Datos demostrativos, no estad&iacute;sticas oficiales. Los valores ilustran el dise&ntilde;o de la pantalla.
-      </span>
-     </div>
+     
     </main>
    </div>
    <footer class="footer">
@@ -298,9 +228,10 @@
    </div>
    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js">
    </script>
-   <script src="app.js">
-   </script>
-  </div>
- </body>
+   </div>
+ 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-integration.js"></script>
+</body>
 </html>
 

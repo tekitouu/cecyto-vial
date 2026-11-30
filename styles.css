@@ -1000,8 +1000,13 @@ body {
 .checklist-item:has(input:checked) { background: #f0f8f4; border-color: #b7d8c8; }
 .daily-tip { padding: 16px; border-radius: 12px; background: #fff8d9; border: 1px solid #f2e6a3; }
 .daily-tip p { margin: 0 0 8px; font-size: 15px; }
-.achievement-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.achievement-badge { display: inline-flex; padding: 8px 10px; border-radius: 999px; background: #edf7f2; border: 1px solid #c8e3d6; color: #28654e; font-size: 12px; }
+.achievement-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.achievement-badge { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 12px; background: #edf7f2; border: 1px solid #c8e3d6; color: #28654e; font-size: 12px; }
+.achievement-badge.locked { background: #f7f6f4; border-color: #e8e3df; color: #8b8580; }
+.achievement-icon { display: grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,.8); font-weight: 800; }
+.achievement-badge strong, .achievement-badge small { display: block; }
+.achievement-badge small { margin-top: 3px; line-height: 1.35; color: inherit; opacity: .82; }
+@media (max-width: 640px) { .achievement-list { grid-template-columns: 1fr; } }
 .saved-rule-list, .risk-report-list { display: grid; gap: 10px; }
 .saved-rule-row, .risk-report-item { padding: 12px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .saved-rule-row > div:first-child { display: grid; gap: 3px; }
@@ -1033,3 +1038,16 @@ body {
     color: var(--ink);
     line-height: 1.7;
 }
+
+html:not(.auth-ready) [data-admin-only]{display:none!important}
+
+.topic-photo.image-unavailable { min-height: 135px; object-fit: contain; background: #f5f2ef; border: 1px dashed #c8bdb6; }
+
+.topic-photo.image-unavailable { min-height: 150px; width: 100%; display: block; object-fit: contain; background: #f5f2ef; border: 1px dashed #c8bdb6; color: #77736f; }
+
+.checklist-list{display:grid;gap:10px;margin:12px 0}
+.checklist-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line,#e7e1dc);border-radius:10px;cursor:pointer}
+.checklist-item input{margin-top:3px;accent-color:var(--brown,#4b3027)}
+.saved-rule-item,.risk-report-item{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--line,#e7e1dc)}
+.saved-rule-item button{align-self:flex-start}
+.risk-report-item img{object-fit:cover}

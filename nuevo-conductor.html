@@ -18,11 +18,11 @@
     <div class="top-user">
      <div class="user-meta">
       <strong id="headerName">
-       Mariana Torres
+       
       </strong>
       <br/>
       <span class="muted" id="headerRole">
-       Administraci&oacute;n
+       
       </span>
      </div>
      <div class="avatar" id="headerAvatar">
@@ -94,17 +94,17 @@
      <div class="page-head">
       <div>
        <h1>
-        Registrar nuevo conductor
+        Registrar o editar conductor
        </h1>
        <p>
-        Captura la informaci&oacute;n de seguimiento con datos ficticios de demostraci&oacute;n.
+        Edita todos los datos del registro: nombre, teléfono, dirección, falta, fecha, estado y observaciones.
        </p>
       </div>
      </div>
      <form class="card" id="driverForm">
       <div style="display:flex;justify-content:space-between;margin-bottom:16px">
        <h3>
-        Datos del registro
+        Datos completos del conductor y seguimiento
        </h3>
        <small>
         * Campos obligatorios
@@ -121,7 +121,7 @@
         <label>
          Identificador de registro *
         </label>
-        <input id="driverId" placeholder="REG-DEMO-0129" required=""/>
+        <input id="driverId" placeholder="Se asigna automáticamente" readonly=""/>
        </div>
        <div class="field">
         <label>
@@ -136,7 +136,7 @@
         <label>
          Direcci&oacute;n *
         </label>
-        <input id="driverAddress" placeholder="Calle de Ejemplo 12, colonia ficticia" required=""/>
+        <input id="driverAddress" placeholder="Domicilio del conductor" required=""/>
        </div>
        <div class="field">
         <label>
@@ -162,6 +162,10 @@
          Fecha *
         </label>
         <input id="driverDate" required="" type="date"/>
+       </div>
+       <div class="field">
+        <label>Estado del seguimiento</label>
+        <select id="driverRecordStatus"><option value="Seguimiento">Seguimiento</option><option value="Atendido">Atendido</option></select>
        </div>
        <div class="field span-3">
         <label>
@@ -219,9 +223,10 @@
    </div>
    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js">
    </script>
-   <script src="app.js">
-   </script>
-  </div>
- </body>
+   </div>
+ 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-integration.js"></script>
+</body>
 </html>
 
