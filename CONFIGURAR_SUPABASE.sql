@@ -221,3 +221,14 @@ create policy "Usuario sube foto de su reporte" on storage.objects
 for insert to authenticated with check (
   bucket_id = 'risk-reports' and (storage.foldername(name))[1] = auth.uid()::text
 );
+
+
+-- Gestión administrativa de reportes viales. Ejecutar en Supabase SQL Editor.
+alter table public.reportes_riesgo add column if not exists estado text not null default 'Pendiente';
+drop policy if exists "Administrador consulta todos los reportes" on public.reportes_riesgo;
+create policy "Administrador consulta todos los reportes" on public.reportes_riesgo
+for select to authenticated using (public.es_administrador());
+drop policy if exists "Administrador actualiza estado de reportes" on public.reportes_riesgo;
+create policy "Administrador actualiza estado de reportes" on public.reportes_riesgo
+for update to authenticated using (public.es_administrador()) with check (public.es_administrador());
+grant update on public.reportes_riesgo to authenticated;
